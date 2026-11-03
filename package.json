@@ -21,7 +21,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/translationCoreApps/usfm-js.git"
+    "url": "git+https://github.com/unfoldingWord/usfm-js.git"
   },
   "keywords": [
     "USFM",
