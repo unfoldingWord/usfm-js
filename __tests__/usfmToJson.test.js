@@ -410,6 +410,82 @@ describe("USFM to JSON", () => {
   // });
 });
 
+describe("USFM to JSON - space after a note end marker", () => {
+  const footnote = {
+    "tag": "f",
+    "type": "footnote",
+    "content": "+ \\fk Alternate translation \\ft Or \\fq At the start",
+    "endTag": "f*",
+    "nextChar": " "
+  };
+  const footnoteUsfm = "\\f + \\fk Alternate translation \\ft Or \\fq At the start\\f*";
+
+  it('saves the space after a footnote once when the text runs to the end of the line', () => {
+    const input = "\\v 1 In the beginning " + footnoteUsfm + " God created.";
+    const data = usfmToJSON(input, {chunk: true}).verses["1"].verseObjects;
+    expect(data).toEqual([
+      {"type": "text", "text": "In the beginning "},
+      footnote,
+      {"type": "text", "text": "God created."}
+    ]);
+  });
+
+  it('saves the space after a footnote once when another marker follows the text', () => {
+    const input = "\\v 1 In the beginning " + footnoteUsfm + " God created \\x + \\xt John 1:1|JOH 1:1\\xt*\\x*.";
+    const data = usfmToJSON(input, {chunk: true}).verses["1"].verseObjects;
+    expect(data).toEqual([
+      {"type": "text", "text": "In the beginning "},
+      footnote,
+      {"type": "text", "text": "God created "},
+      {"tag": "x", "content": "+ \\xt John 1:1|JOH 1:1\\xt*", "endTag": "x*"},
+      {"type": "text", "text": "."}
+    ]);
+  });
+
+  it('saves the space after a footnote once in a chapter, without the chunk option', () => {
+    const input = "\\c 1\n\\v 1 In the beginning " + footnoteUsfm + " God created \\x + \\xt John 1:1|JOH 1:1\\xt*\\x*.";
+    const data = usfmToJSON(input).chapters["1"]["1"].verseObjects;
+    expect(data[1]).toEqual(footnote);
+    expect(data[2]).toEqual({"type": "text", "text": "God created "});
+  });
+
+  it('saves the space after a cross reference once when another marker follows the text', () => {
+    const input = "\\v 1 one \\x + \\xt John 1:1\\x* two \\add three\\add* four.";
+    const data = usfmToJSON(input, {chunk: true}).verses["1"].verseObjects;
+    expect(data).toEqual([
+      {"type": "text", "text": "one "},
+      {"tag": "x", "content": "+ \\xt John 1:1", "endTag": "x*", "nextChar": " "},
+      {"type": "text", "text": "two "},
+      {"tag": "add", "text": "three", "endTag": "add*"},
+      {"type": "text", "text": " four."}
+    ]);
+  });
+
+  it('keeps a second space after a footnote in the text', () => {
+    const input = "\\v 1 one \\f + \\ft note\\f*  two \\add three\\add* four.";
+    const data = usfmToJSON(input, {chunk: true}).verses["1"].verseObjects;
+    expect(data[1].nextChar).toEqual(" ");
+    expect(data[2]).toEqual({"type": "text", "text": " two "});
+  });
+
+  it('keeps the space between a footnote and a marker that follows it directly', () => {
+    const input = "\\v 1 one \\f + \\ft note\\f* \\add two\\add* three.";
+    const data = usfmToJSON(input, {chunk: true}).verses["1"].verseObjects;
+    expect(data).toEqual([
+      {"type": "text", "text": "one "},
+      {"tag": "f", "type": "footnote", "content": "+ \\ft note", "endTag": "f*", "nextChar": " "},
+      {"tag": "add", "text": "two", "endTag": "add*"},
+      {"type": "text", "text": " three."}
+    ]);
+  });
+
+  it('leaves the space between words as a text object', () => {
+    const input = "\\v 1 \\w one|x-occurrence=\"1\" x-occurrences=\"1\"\\w* \\w two|x-occurrence=\"1\" x-occurrences=\"1\"\\w*";
+    const data = usfmToJSON(input, {chunk: true}).verses["1"].verseObjects;
+    expect(data.map(object => object.text)).toEqual(["one", " ", "two"]);
+  });
+});
+
 describe("createUsfmObject", () => {
   it('handles mis-parse of numbers in content', () => {
     const expected = {tag: "nuts", content: "5 kinds"};
