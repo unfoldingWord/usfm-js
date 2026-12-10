@@ -29,6 +29,35 @@ describe("USFM to JSON to USFM", () => {
   }
 });
 
+describe("USFM to JSON to USFM - space after a note end marker", () => {
+  const lines = [
+    "\\v 1 one \\f + \\ft note\\f* two \\add three\\add* four.",
+    "\\v 1 one \\f + \\ft note\\f* two \\x + \\xt John 1:1\\x*.",
+    "\\v 1 one \\x + \\xt John 1:1\\x* two \\f + \\ft note\\f* three.",
+    "\\v 1 one \\f + \\ft note\\f* two \\w three|x-occurrence=\"1\" x-occurrences=\"1\"\\w* four.",
+    "\\v 1 one \\f + \\ft note\\f* \\add two\\add* three.",
+    "\\v 1 one \\f + \\ft note\\f*  two \\add three\\add* four.",
+    "\\v 1 one \\f + \\ft note\\f*two \\add three\\add* four.",
+    "\\v 1 one \\k two\\k* three \\add four\\add* five.",
+    "\\v 1 one \\f + \\ft see \\x + \\xt John 1:1\\x* more \\fqa text\\f* two."
+  ];
+
+  for (const line of lines) {
+    it(line + ": the space after the note is not repeated", () => {
+      const input = "\\c 1\n\\p\n" + line + "\n";
+      const once = jsonToUSFM(usfmToJSON(input));
+      expect(once).toEqual(input);
+      const twice = jsonToUSFM(usfmToJSON(once));
+      expect(twice).toEqual(input);
+    });
+  }
+
+  it("a note in a title line: the space after the note is not repeated", () => {
+    const input = "\\id TIT\n\\mt1 Title \\f + \\ft note\\f* more \\add text\\add* end\n\\c 1\n\\p\n\\v 1 one\n";
+    expect(jsonToUSFM(usfmToJSON(input))).toEqual(input);
+  });
+});
+
 //
 // helpers
 //

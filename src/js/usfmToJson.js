@@ -172,8 +172,15 @@ const parseLine = (line, lastLine) => {
       const match = matches[i];
       const orphan = match[1];
       if (orphan) {
-        const object = {content: orphan};
-        array.push(object);
+        let orphanText = orphan;
+        if (lastObject && (lastObject.nextChar === ' ') &&
+          (lastObject.tag !== 'w*') && (orphanText[0] === ' ')) {
+          // remove first space since already saved as nextChar of the end marker ('w*' checks the following text itself)
+          orphanText = orphanText.substr(1);
+        }
+        if (orphanText) {
+          array.push(makeTextMarker(orphanText));
+        }
         match[0] = match[0].substr(orphan.length); // trim out orphan text
         match.index += orphan.length;
       }
